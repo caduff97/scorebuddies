@@ -130,7 +130,7 @@ const WatchMode: React.FC<WatchModeProps> = ({ roomId }) => {
           ) : (
             <>
               <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                   <Trophy className="text-primary-600 shrink-0" size={24} />
                   <h2 className="text-2xl font-bold text-gray-800">Scoreboard</h2>
                   <span className="print:hidden text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium whitespace-nowrap">
