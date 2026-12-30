@@ -153,8 +153,8 @@ describe("downloadCsv", () => {
       captured = b;
       return "blob:test";
     };
-    urlApi.revokeObjectURL = jest.fn();
-    const click = jest
+    urlApi.revokeObjectURL = vi.fn();
+    const click = vi
       .spyOn(HTMLAnchorElement.prototype, "click")
       .mockImplementation(() => {});
 

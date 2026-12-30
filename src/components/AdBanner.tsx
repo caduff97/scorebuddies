@@ -6,8 +6,8 @@ import { X } from 'lucide-react';
 //   REACT_APP_ADSENSE_SLOT=XXXXXXXXXX
 // The banner renders only when BOTH are set, so there is no empty ad box
 // before an ad unit exists / the account is approved.
-const ADSENSE_CLIENT = process.env.REACT_APP_ADSENSE_CLIENT || '';
-const AD_SLOT = process.env.REACT_APP_ADSENSE_SLOT || '';
+const ADSENSE_CLIENT = import.meta.env.REACT_APP_ADSENSE_CLIENT || '';
+const AD_SLOT = import.meta.env.REACT_APP_ADSENSE_SLOT || '';
 
 declare global {
   interface Window {

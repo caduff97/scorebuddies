@@ -30,6 +30,8 @@
 ## 🧱 Project Structure
 
 ```
+index.html            # Vite HTML entry point
+vite.config.ts         # Vite and Vitest configuration
 src/
 ├── components/       # UI components like Header, Footer, ScoreInput...
 ├── hooks/            # Custom hook (useGame) + context provider
@@ -37,7 +39,6 @@ src/
 ├── index.tsx         # React root
 public/
 ├── favicon.svg       # Custom Lucide icon as favicon
-├── index.html        # Cleaned-up HTML template
 ```
 
 ---
@@ -56,7 +57,7 @@ npm install
 
 ### 3. Start the Development Server
 ```bash
-npm start
+npm run dev
 ```
 
 ### 4. Build for Production
@@ -80,7 +81,7 @@ You can easily deploy this app to:
 - **Vercel**
 - **Netlify**
 - **GitHub Pages**
-- or any static hosting platform that supports `create-react-app`
+- or any static hosting platform that supports Vite
 
 ---
 
