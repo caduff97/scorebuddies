@@ -14,6 +14,7 @@
 - 🏆 Display of winner with a banner
 - 🎨 Responsive and mobile-friendly UI
 - 🔁 Tab-based navigation for easy flow
+- 📥 Export scoreboard as CSV
 
 ---
 
@@ -87,7 +88,7 @@ You can easily deploy this app to:
 
 - [ ] Add dark mode
 - [ ] Save game state to database
-- [ ] Export scores as CSV or PDF
+- [x] Export scores as CSV or PDF
 - [ ] Add animations or confetti on win
 - [ ] Shareable scoreboard link
 

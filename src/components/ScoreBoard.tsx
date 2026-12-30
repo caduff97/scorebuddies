@@ -1,6 +1,7 @@
 import React from "react";
-import { Trophy, Medal, Hash, TrendingUp, Printer, Flag, RotateCcw } from "lucide-react";
+import { Trophy, Medal, Hash, TrendingUp, Printer, Flag, RotateCcw, Download } from "lucide-react";
 import { useGame } from "../hooks/useGame";
+import { buildCsvFileName, buildScoreboardCsv, downloadCsv } from "../utils/csv";
 
 interface ScoreBoardProps {
   onTabChange: (tab: "players" | "score" | "board") => void;
@@ -27,6 +28,13 @@ const ScoreBoard: React.FC<ScoreBoardProps> = ({ onTabChange }) => {
 
   const handlePrint = () => window.print();
 
+  const handleCsv = () => {
+    downloadCsv(
+      buildScoreboardCsv(rankedPlayers, rounds),
+      buildCsvFileName(gameName)
+    );
+  };
+
   const handleNewGame = () => {
     if (window.confirm("Start a new game? This clears all players and scores.")) {
       startNewGame();
@@ -43,19 +51,30 @@ const ScoreBoard: React.FC<ScoreBoardProps> = ({ onTabChange }) => {
         <p className="text-sm text-gray-500 mt-1">{new Date().toLocaleDateString(undefined, { dateStyle: "long" })}</p>
       </div>
 
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2">
           <Trophy className="text-primary-600" size={24} />
           <h2 className="text-2xl font-bold text-gray-800">Scoreboard</h2>
         </div>
-        <button
-          onClick={handlePrint}
-          className="print:hidden flex items-center gap-2 px-3 py-2 bg-gray-100 text-gray-600 text-sm font-medium rounded-lg hover:bg-gray-200 transition-colors"
-          title="Print or save as PDF"
-        >
-          <Printer size={16} />
-          Print
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handlePrint}
+            className="print:hidden flex items-center gap-2 px-3 py-2 bg-gray-100 text-gray-600 text-sm font-medium rounded-lg hover:bg-gray-200 transition-colors"
+            title="Print or save as PDF"
+          >
+            <Printer size={16} />
+            Print
+          </button>
+          <button
+            onClick={handleCsv}
+            disabled={rankedPlayers.length === 0}
+            className="print:hidden flex items-center gap-2 px-3 py-2 bg-gray-100 text-gray-600 text-sm font-medium rounded-lg hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-gray-100"
+            title="Download scoreboard as CSV"
+          >
+            <Download size={16} />
+            CSV
+          </button>
+        </div>
       </div>
 
       {/* Game-level actions */}
