@@ -1,7 +1,7 @@
 const express = require('express');
 const { WebSocketServer } = require('ws');
 const http = require('http');
-const { randomBytes } = require('crypto');
+const { randomBytes, createHash, timingSafeEqual } = require('crypto');
 
 const app = express();
 app.use(express.json());
@@ -9,14 +9,25 @@ app.use(express.json());
 const server = http.createServer(app);
 const wss = new WebSocketServer({ noServer: true });
 
-// rooms: Map<roomId, { hostWs, viewers: Set<WebSocket>, state: object|null }>
+// rooms: Map<roomId, { hostWs, hostToken, viewers: Set<WebSocket>, state: object|null }>
 const rooms = new Map();
+
+const AUTH_TIMEOUT_MS = 5_000;
+const AUTH_FAILED = 4003;
+
+const sha256 = (value) => createHash('sha256').update(value).digest();
+
+// Constant-time token check; anything that is not a string never matches.
+const tokenMatches = (expected, given) =>
+  typeof given === 'string' && timingSafeEqual(sha256(expected), sha256(given));
 
 app.post('/api/rooms', (req, res) => {
   const roomId = randomBytes(4).toString('hex');
-  rooms.set(roomId, { hostWs: null, viewers: new Set(), state: null });
+  const hostToken = randomBytes(32).toString('hex');
+  rooms.set(roomId, { hostWs: null, hostToken, viewers: new Set(), state: null });
   setTimeout(() => rooms.delete(roomId), 24 * 60 * 60 * 1000);
-  res.json({ roomId });
+  res.set('Cache-Control', 'no-store');
+  res.json({ roomId, hostToken });
 });
 
 server.on('upgrade', (request, socket, head) => {
@@ -58,24 +69,55 @@ wss.on('connection', (ws, req) => {
   const room = rooms.get(roomId);
 
   if (role === 'host') {
-    if (room.hostWs) room.hostWs.close();
-    room.hostWs = ws;
+    // No rights until the first message authenticates with the host token.
+    // Rejection is terminal: once rejected, every later frame is ignored, even
+    // frames that were already queued behind the failed first message.
+    let authState = 'pending'; // 'pending' | 'authed' | 'rejected'
+    const reject = () => {
+      authState = 'rejected';
+      clearTimeout(authTimer);
+      ws.close(AUTH_FAILED, 'Unauthorized');
+    };
+    const authTimer = setTimeout(() => {
+      if (authState === 'pending') reject();
+    }, AUTH_TIMEOUT_MS);
 
     ws.on('message', (data) => {
+      if (authState === 'rejected' || ws.readyState !== 1) return;
+
+      let msg = null;
       try {
-        const msg = JSON.parse(data.toString());
-        if (msg.type === 'state') {
-          room.state = msg.payload;
-          for (const viewer of room.viewers) {
-            if (viewer.readyState === 1) {
-              viewer.send(JSON.stringify({ type: 'state', payload: room.state }));
-            }
+        msg = JSON.parse(data.toString());
+      } catch (_) {}
+
+      if (authState === 'pending') {
+        if (msg && msg.type === 'auth' && tokenMatches(room.hostToken, msg.token)) {
+          authState = 'authed';
+          clearTimeout(authTimer);
+          if (room.hostWs && room.hostWs !== ws) room.hostWs.close();
+          room.hostWs = ws;
+          ws.send(JSON.stringify({ type: 'auth_ok' }));
+        } else {
+          reject();
+        }
+        return;
+      }
+
+      // A host that was replaced by a newer connection may not publish anymore.
+      if (room.hostWs !== ws) return;
+
+      if (msg && msg.type === 'state') {
+        room.state = msg.payload;
+        for (const viewer of room.viewers) {
+          if (viewer.readyState === 1) {
+            viewer.send(JSON.stringify({ type: 'state', payload: room.state }));
           }
         }
-      } catch (_) {}
+      }
     });
 
     ws.on('close', () => {
+      clearTimeout(authTimer);
       if (room.hostWs === ws) {
         room.hostWs = null;
         for (const viewer of room.viewers) {
@@ -86,6 +128,7 @@ wss.on('connection', (ws, req) => {
       }
     });
   } else {
+    // Viewers are read-only: no message handler, everything they send is ignored.
     room.viewers.add(ws);
 
     if (room.state) {

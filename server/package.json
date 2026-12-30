@@ -2,6 +2,9 @@
   "name": "scorebuddies-server",
   "version": "1.0.0",
   "private": true,
+  "scripts": {
+    "test": "node --test"
+  },
   "dependencies": {
     "express": "^5.2.1",
     "ws": "^8.20.0"

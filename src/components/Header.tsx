@@ -30,8 +30,8 @@ const Header = () => {
   };
 
   const handleShare = async () => {
-    await startSharing();
-    setShowModal(true);
+    const id = await startSharing();
+    if (id) setShowModal(true);
   };
 
   return (
